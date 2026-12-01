@@ -1,0 +1,6 @@
+{
+ "Supplier": ["Astha", "Kores", "Omkar"],
+ "Transporter": ["SRL"],
+ "Customer": ["DAIPL Dharuhera", "DAIPL Jodalli", "DAIPL Pantnagar"],
+ "Product": ["Tube Yoke", "Diff Case", "Companion Flange", "Flange Yoke"]
+}
