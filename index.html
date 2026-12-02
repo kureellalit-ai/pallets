@@ -85,9 +85,11 @@
     <p class="sub" style="margin-top:12px"><button class="link" id="orgBack">Back</button></p>
   </section>
 
-  <!-- Screen 3: scan -->
-  <section id="scrScan" class="hide">
+  <!-- Screen 3: details -->
+  <section id="scrDetails" class="hide">
     <div class="who"><div><b id="whoOrg"></b><span id="whoRole"></span></div><button class="ghost" id="changeBtn">Change</button></div>
+
+    <div id="done" class="card hide" style="border-left:5px solid var(--ok)"><b class="ok" id="doneT"></b><div class="sub" id="doneS" style="margin:4px 0 8px"></div><button class="ghost" id="againBtn" type="button">Scan again, same details</button></div>
 
     <div class="card">
       <label class="t">What is happening?</label>
@@ -101,6 +103,13 @@
       <div id="fSupplier" class="hide"><label class="t" id="lSupplier" for="selSupplier">Supplier</label><select id="selSupplier"></select></div>
     </div>
 
+    <button class="main" id="detNext" disabled>Next: scan boxes</button>
+    <p class="sub" style="margin-top:12px"><button class="link" id="detBack">Back</button></p>
+  </section>
+
+  <!-- Screen 4: scan + submit -->
+  <section id="scrScan" class="hide">
+    <div class="who"><div><b id="sumEv"></b><span id="sumDet"></span></div></div>
     <div class="card">
       <div class="row">
         <div><div class="count" id="count">0</div><div class="sub" style="margin:0">boxes in this batch</div></div>
@@ -116,6 +125,7 @@
     </div>
 
     <button class="main" id="sendBtn" disabled>Send batch</button>
+    <p class="sub" style="margin-top:12px"><button class="link" id="scanBack">Back</button></p>
     <p class="sub" id="pend" style="margin-top:12px;color:var(--bad);font-weight:600"></p>
     <p class="sub" id="last" style="margin-top:6px"></p>
   </section>
@@ -203,9 +213,9 @@ var __Html5QrcodeLibrary__;(()=>{var t={449:function(t,e,r){!function(t){"use st
   /* ---------- screens ---------- */
   function show(s){
     screen = s;
-    ["Role","Org","Scan"].forEach(function(n){ $("scr"+n).classList.toggle("hide", n.toLowerCase()!==s); });
+    ["Role","Org","Details","Scan"].forEach(function(n){ $("scr"+n).classList.toggle("hide", n.toLowerCase()!==s); });
     render();
-    if (s==="scan"){ try{ var sp=sessionStorage.getItem("nvk_pre"); if (sp){ sessionStorage.removeItem("nvk_pre"); addId(sp); } }catch(e){} }
+    if (s==="details"||s==="scan"){ try{ var sp=sessionStorage.getItem("nvk_pre"); if (sp){ sessionStorage.removeItem("nvk_pre"); addId(sp); } }catch(e){} }
   }
   function fillSelect(sel, items, placeholder, keep){
     var cur = keep ? sel.value : "";
@@ -221,8 +231,15 @@ var __Html5QrcodeLibrary__;(()=>{var t={449:function(t,e,r){!function(t){"use st
   });
   $("orgSel").onchange = function(){ render(); };
   $("who").addEventListener("input", function(){ store("nvk_who", $("who").value.trim()); render(); });
-  $("orgNext").onclick = function(){ if (!orgReady()) return; st.org = $("orgSel").value; store("nvk_org", st.org); store("nvk_who", $("who").value.trim()); show("scan"); };
+  $("orgNext").onclick = function(){ if (!orgReady()) return; st.org = $("orgSel").value; store("nvk_org", st.org); store("nvk_who", $("who").value.trim()); show("details"); };
   $("orgBack").onclick = function(){ show("role"); };
+  $("detBack").onclick = function(){ show("org"); };
+  $("detNext").onclick = function(){ if (detailsReady()) show("scan"); };
+  $("scanBack").onclick = function(){ if (camOn) stopCam(); show("details"); };
+  $("againBtn").onclick = function(){
+    var s=st.snap; if(!s) return; st.event=s.event; st.product=s.product; $("done").classList.add("hide"); show("details");
+    $("selCustomer").value=s.c; $("selTransporter").value=s.t; $("selSupplier").value=s.s; render(); show("scan");
+  };
   $("changeBtn").onclick = function(){ if (camOn) stopCam(); st.event=null; show("role"); };
 
   function evObj(){ var a = EVENTS[st.role]||[]; return a.filter(function(e){return e.label===st.event})[0]; }
@@ -247,9 +264,9 @@ var __Html5QrcodeLibrary__;(()=>{var t={449:function(t,e,r){!function(t){"use st
       $("orgNext").disabled = !orgReady();
       return;
     }
-    if (screen!=="scan") return;
+    if (screen!=="details" && screen!=="scan") return;
     $("whoOrg").textContent = st.org; $("whoRole").textContent = st.role + " · " + ($("who").value.trim()||"");
-    buttons($("events"), (EVENTS[st.role]||[]).map(function(e){return e.label}), st.event, function(x){ st.event=x; render(); });
+    buttons($("events"), (EVENTS[st.role]||[]).map(function(e){return e.label}), st.event, function(x){ st.event=x; $("done").classList.add("hide"); render(); });
     var ev = evObj(), need = ev ? ev.need : {};
     var any = !!(need.product||need.customer||need.transporter||need.supplier);
     $("fieldsCard").classList.toggle("hide", !any);
@@ -266,11 +283,16 @@ var __Html5QrcodeLibrary__;(()=>{var t={449:function(t,e,r){!function(t){"use st
       b.onclick=function(){ st.ids=st.ids.filter(function(x){return x!==id}); render(); };
       li.appendChild(s); li.appendChild(b); ul.appendChild(li);
     });
+    $("detNext").disabled = !detailsReady();
+    var det=[]; if (st.product) det.push(st.product); var c1=$("selCustomer").value, t1=$("selTransporter").value, s1=$("selSupplier").value;
+    if (c1) det.push("to "+c1); if (t1) det.push("via "+t1); if (s1) det.push("from "+s1);
+    $("sumEv").textContent = st.event||""; $("sumDet").textContent = st.org+" · "+det.join(" · ");
     $("sendBtn").disabled = !ready() || st.busy;
     $("sendBtn").textContent = st.ids.length ? "Send " + st.ids.length + " box" + (st.ids.length>1?"es":"") : "Send batch";
   }
-  function ready(){
-    var ev = evObj(); if (!ev || !st.ids.length) return false;
+  function ready(){ return st.ids.length>0 && detailsReady(); }
+  function detailsReady(){
+    var ev = evObj(); if (!ev) return false;
     var n = ev.need;
     if (n.product==="req" && !st.product) return false;
     if (n.customer==="req" && !$("selCustomer").value) return false;
@@ -361,10 +383,16 @@ var __Html5QrcodeLibrary__;(()=>{var t={449:function(t,e,r){!function(t){"use st
     common[CFG.E_SUPPLIER]=sup; common[CFG.E_TRANSPORTER]=tra; common[CFG.E_CUSTOMER]=cus;
     (function next(i){
       if (i>=ids.length){
-        st.ids=[]; st.busy=false;
+        st.snap={event:st.event, product:st.product, c:$("selCustomer").value, t:$("selTransporter").value, s:$("selSupplier").value};
+        st.ids=[]; st.busy=false; st.event=null; st.product=null;
+        ["selCustomer","selTransporter","selSupplier"].forEach(function(id){ $(id).value=""; });
+        if (camOn) stopCam();
+        $("done").classList.remove("hide"); $("doneT").textContent = queued.length ? "Saved. "+queued.length+" waiting for internet." : "Sent "+sent.length+" box"+(sent.length>1?"es":"")+" successfully.";
+        $("doneS").textContent = "Batch "+bid+". Ready for the next batch: choose what is happening below.";
+        show("details"); window.scrollTo(0,0);
         if (queued.length) say("Sent "+sent.length+". "+queued.length+" saved on this phone (no internet). They send automatically when you are online.", "bad");
         else say("Sent "+sent.length+" boxes. Batch "+bid+".", "ok");
-        store("nvk_last", ids.length+" boxes, "+st.event+", "+new Date().toLocaleString()+", batch "+bid+(queued.length?" ("+queued.length+" waiting)":""));
+        store("nvk_last", ids.length+" boxes, "+st.snap.event+", "+new Date().toLocaleString()+", batch "+bid+(queued.length?" ("+queued.length+" waiting)":""));
         $("last").textContent = "Last batch: "+load("nvk_last");
         render(); return;
       }
@@ -382,7 +410,7 @@ var __Html5QrcodeLibrary__;(()=>{var t={449:function(t,e,r){!function(t){"use st
   try{ var u = new URL(location.href); pre = u.searchParams.get("id"); if (pre){ u.searchParams.delete("id"); history.replaceState(null,"",u.pathname+(u.search||"")+u.hash); } }catch(e){}
   if (pre){ try{ sessionStorage.setItem("nvk_pre", pre); }catch(e){} }
   var known = st.role && st.org && (lists[st.role]||[]).indexOf(st.org)>=0;
-  show(known ? "scan" : (st.role ? "org" : "role"));
+  show(known ? "details" : (st.role ? "org" : "role"));
   showPend(); flush(); loadLists();
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function(){});
 })();
