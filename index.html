@@ -143,25 +143,22 @@ var __Html5QrcodeLibrary__;(()=>{var t={449:function(t,e,r){!function(t){"use st
     Supplier: ["Astha","Kores","Omkar"],
     Transporter: ["SRL"],
     Customer: ["DAIPL Dharuhera","DAIPL Jodalli","DAIPL Pantnagar"],
-    Product: ["Tube Yoke","Diff Case","Companion Flange","Flange Yoke"]
+    Product: ["Tube Yoke","Diff Case","Companion Flange","Flange Yoke","Carrier"]
   };
   var ROLE_Q = {Supplier:"Which supplier are you?", Transporter:"Which transporter are you?", Customer:"Which customer location are you?"};
   // need: product, customer, transporter, supplier -> "req" or "opt"
   var EVENTS = {
     Supplier: [
       {label:"Filled and dispatched", need:{product:"req", customer:"req", transporter:"req"}},
-      {label:"Empty received", need:{}},
-      {label:"Damaged, needs repair", need:{}}
+      {label:"Empty received", need:{}}
     ],
     Transporter: [
       {label:"Picked up (transporter)", need:{supplier:"opt", customer:"opt"}},
-      {label:"Delivered (transporter)", need:{supplier:"opt", customer:"opt"}},
-      {label:"Damaged, needs repair", need:{}}
+      {label:"Delivered (transporter)", need:{supplier:"opt", customer:"opt"}}
     ],
     Customer: [
-      {label:"Received at plant", need:{}},
-      {label:"Empty picked up", need:{transporter:"opt"}},
-      {label:"Damaged, needs repair", need:{}}
+      {label:"Received filled", need:{}},
+      {label:"Empty picked up", need:{transporter:"opt"}}
     ]
   };
   var ID_RE = /(NVK-\d{4}|PAL-\d{3})/i;
